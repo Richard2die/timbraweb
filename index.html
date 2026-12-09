@@ -1054,7 +1054,8 @@ async function exportExcel() {
   const dipFilt = document.getElementById('rep-dipendente').value;
   const meseStr = String(mese).padStart(2, '0');
   const dataInizio = `${anno}-${meseStr}-01`;
-  const dataFine = `${anno}-${meseStr}-31`;
+  const ultimoGiorno = new Date(anno, mese, 0).getDate(); // gestisce mesi da 28/29/30/31 giorni
+  const dataFine = `${anno}-${meseStr}-${String(ultimoGiorno).padStart(2,'0')}`;
 
   showLoading(true);
   let query = db.from('timbrature')
@@ -1062,8 +1063,9 @@ async function exportExcel() {
     .gte('data', dataInizio).lte('data', dataFine);
   if (azFilt) query = query.eq('az_id', azFilt);
   if (dipFilt) query = query.eq('dip_id', dipFilt);
-  const { data: rows } = await query.order('data').order('dip_id').order('ora');
+  const { data: rows, error } = await query.order('data').order('dip_id').order('ora');
   showLoading(false);
+  if (error) { toast('Errore report: ' + error.message, 'err'); return; }
 
   if (!rows || !rows.length) { toast('Nessun dato per il periodo selezionato', 'err'); return; }
 
